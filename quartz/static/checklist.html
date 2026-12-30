@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stardew Valley — Community Center Checklist</title>
+  <style>
+    :root {
+      --interactive-accent: #7c3aed;
+      --text-on-accent: #ffffff;
+      --font-interface: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #111317;
+      color: #eef2f7;
+    }
+    #app {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    // Minimal replacements for Dataview & Obsidian vault storage
+    const STORAGE_KEY = "sdv_cc_state_v1";
+    const dv = {
+      el: (tag, text, opts = {}) => {
+        const el = document.createElement(tag);
+        if (opts.cls) el.className = opts.cls;
+        if (text) el.textContent = text;
+        document.getElementById("app").appendChild(el);
+        return el;
+      }
+    };
+    const app = {
+      vault: {
+        adapter: {
+          exists: async (p) => localStorage.getItem(STORAGE_KEY) !== null,
+          read: async (p) => localStorage.getItem(STORAGE_KEY),
+          write: async (p, data) => localStorage.setItem(STORAGE_KEY, data),
+          mkdir: async () => {}
+        }
+      }
+    };
+
+    // Wrap your existing dataviewjs code in an async IIFE so `await` works
+    (async () => {
+		const STATE_PATH = "Stardew/community-center-state.json";
+
+		const SEASONS = ["Spring", "Summer", "Fall", "Winter", "Any"];
+
+		const ROOM_COLORS = {
+		  crafts:         { accent: "#f59e0b", bg: "#2b2316", border: "#7c5110" },
+		  pantry:         { accent: "#22c55e", bg: "#15281c", border: "#1f6b3c" },
+		  fish_tank:      { accent: "#38bdf8", bg: "#132633", border: "#1d6082" },
+		  boiler_room:    { accent: "#fb7185", bg: "#2e1a21", border: "#7d2c3f" },
+		  bulletin_board: { accent: "#c084fc", bg: "#251c33", border: "#5e3c82" },
+		  vault:          { accent: "#facc15", bg: "#2c2814", border: "#7a6612" }
+		};
+
+		const SEASON_COLORS = {
+		  Spring: { bg: "#1b3b28", fg: "#86efac", bd: "#2d6e47" },
+		  Summer: { bg: "#3b3214", fg: "#fde047", bd: "#78621c" },
+		  Fall:   { bg: "#3d2415", fg: "#fdba74", bd: "#7c4520" },
+		  Winter: { bg: "#163042", fg: "#7dd3fc", bd: "#275d80" },
+		  Any:    { bg: "#28313e", fg: "#cbd5e1", bd: "#475569" }
+		};
+
+		const ROOMS = [
+		  {
+			id: "crafts",
+			name: "Crafts Room",
+			reward: "Bridge to Quarry",
+			bundles: [
+			  {
+				id: "spring_foraging", name: "Spring Foraging Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "wild_horseradish", name: "Wild Horseradish", seasons: ["Spring"], source: "Foraging" },
+				  { id: "daffodil", name: "Daffodil", seasons: ["Spring"], source: "Foraging" },
+				  { id: "leek", name: "Leek", seasons: ["Spring"], source: "Foraging" },
+				  { id: "dandelion", name: "Dandelion", seasons: ["Spring"], source: "Foraging" }
+				]
+			  },
+			  {
+				id: "summer_foraging", name: "Summer Foraging Bundle", required: 3, isStandard: true,
+				items: [
+				  { id: "grape", name: "Grape", seasons: ["Summer", "Fall"], source: "Foraging / Trellis" },
+				  { id: "spice_berry", name: "Spice Berry", seasons: ["Summer"], source: "Foraging" },
+				  { id: "sweet_pea", name: "Sweet Pea", seasons: ["Summer"], source: "Foraging" }
+				]
+			  },
+			  {
+				id: "fall_foraging", name: "Fall Foraging Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "common_mushroom", name: "Common Mushroom", seasons: ["Fall"], source: "Foraging / Cave" },
+				  { id: "wild_plum", name: "Wild Plum", seasons: ["Fall"], source: "Foraging" },
+				  { id: "hazelnut", name: "Hazelnut", seasons: ["Fall"], source: "Foraging" },
+				  { id: "blackberry", name: "Blackberry", seasons: ["Fall"], source: "Foraging" }
+				]
+			  },
+			  {
+				id: "winter_foraging", name: "Winter Foraging Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "winter_root", name: "Winter Root", seasons: ["Winter"], source: "Tilling / Mines" },
+				  { id: "crystal_fruit", name: "Crystal Fruit", seasons: ["Winter"], source: "Foraging" },
+				  { id: "snow_yam", name: "Snow Yam", seasons: ["Winter"], source: "Tilling" },
+				  { id: "crocus", name: "Crocus", seasons: ["Winter"], source: "Foraging" }
+				]
+			  },
+			  {
+				id: "construction", name: "Construction Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "wood_99_a", name: "Wood (x99)", seasons: ["Any"], source: "Trees / Robin" },
+				  { id: "wood_99_b", name: "Wood (x99)", seasons: ["Any"], source: "Trees / Robin" },
+				  { id: "stone_99", name: "Stone (x99)", seasons: ["Any"], source: "Mining / Robin" },
+				  { id: "hardwood_10", name: "Hardwood (x10)", seasons: ["Any"], source: "Stumps / Mahogany" }
+				]
+			  },
+			  {
+				id: "exotic_foraging", name: "Exotic Foraging Bundle", required: 5, isStandard: true,
+				items: [
+				  { id: "coconut", name: "Coconut", seasons: ["Any"], source: "Desert" },
+				  { id: "cactus_fruit", name: "Cactus Fruit", seasons: ["Any"], source: "Desert" },
+				  { id: "cave_carrot", name: "Cave Carrot", seasons: ["Any"], source: "Mines" },
+				  { id: "red_mushroom", name: "Red Mushroom", seasons: ["Summer", "Fall"], source: "Mines / Secret Woods" },
+				  { id: "purple_mushroom", name: "Purple Mushroom", seasons: ["Any"], source: "Mines" },
+				  { id: "maple_syrup", name: "Maple Syrup", seasons: ["Any"], source: "Tapper" },
+				  { id: "oak_resin", name: "Oak Resin", seasons: ["Any"], source: "Tapper" },
+				  { id: "pine_tar", name: "Pine Tar", seasons: ["Any"], source: "Tapper" },
+				  { id: "morel", name: "Morel", seasons: ["Spring"], source: "Secret Woods" }
+				]
+			  },
+			  {
+				id: "sticky", name: "Sticky Bundle", required: 1, isRemixed: true,
+				items: [
+				  { id: "sap_500", name: "Sap (x500)", seasons: ["Any"], source: "Trees" }
+				]
+			  },
+			  {
+				id: "forest", name: "Forest Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "moss_10", name: "Moss (x10)", seasons: ["Spring", "Summer", "Fall"], source: "Trees / Green Rain" },
+				  { id: "fiber_200", name: "Fiber (x200)", seasons: ["Any"], source: "Weeds" },
+				  { id: "acorn_10", name: "Acorn (x10)", seasons: ["Any"], source: "Oak Trees" }
+				]
+			  },
+			  {
+				id: "wild_medicine", name: "Wild Medicine Bundle", required: 3, isRemixed: true,
+				items: [
+				  { id: "purple_mushroom_wm", name: "Purple Mushroom (x5)", seasons: ["Any"], source: "Mines" },
+				  { id: "fiddlehead_wm", name: "Fiddlehead Fern (x5)", seasons: ["Summer"], source: "Secret Woods" },
+				  { id: "white_algae_wm", name: "White Algae (x5)", seasons: ["Any"], source: "Mines Fishing" },
+				  { id: "hops_wm", name: "Hops (x5)", seasons: ["Summer"], source: "Farming" }
+				]
+			  }
+			]
+		  },
+		  {
+			id: "pantry",
+			name: "Pantry",
+			reward: "Greenhouse",
+			bundles: [
+			  {
+				id: "spring_crops", name: "Spring Crops Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "parsnip", name: "Parsnip", seasons: ["Spring"], source: "Farming" },
+				  { id: "green_bean", name: "Green Bean", seasons: ["Spring"], source: "Farming" },
+				  { id: "cauliflower", name: "Cauliflower", seasons: ["Spring"], source: "Farming" },
+				  { id: "potato", name: "Potato", seasons: ["Spring"], source: "Farming" }
+				]
+			  },
+			  {
+				id: "summer_crops", name: "Summer Crops Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "tomato", name: "Tomato", seasons: ["Summer"], source: "Farming" },
+				  { id: "hot_pepper", name: "Hot Pepper", seasons: ["Summer"], source: "Farming" },
+				  { id: "blueberry", name: "Blueberry", seasons: ["Summer"], source: "Farming" },
+				  { id: "melon", name: "Melon", seasons: ["Summer"], source: "Farming" }
+				]
+			  },
+			  {
+				id: "fall_crops", name: "Fall Crops Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "corn", name: "Corn", seasons: ["Summer", "Fall"], source: "Farming" },
+				  { id: "eggplant", name: "Eggplant", seasons: ["Fall"], source: "Farming" },
+				  { id: "pumpkin", name: "Pumpkin", seasons: ["Fall"], source: "Farming" },
+				  { id: "yam", name: "Yam", seasons: ["Fall"], source: "Farming" }
+				]
+			  },
+			  {
+				id: "quality_crops", name: "Quality Crops Bundle", required: 3, isStandard: true,
+				items: [
+				  { id: "gold_parsnip_5", name: "Gold-Star Parsnip (x5)", seasons: ["Spring"], source: "Farming" },
+				  { id: "gold_melon_5", name: "Gold-Star Melon (x5)", seasons: ["Summer"], source: "Farming" },
+				  { id: "gold_pumpkin_5", name: "Gold-Star Pumpkin (x5)", seasons: ["Fall"], source: "Farming" },
+				  { id: "gold_corn_5", name: "Gold-Star Corn (x5)", seasons: ["Summer", "Fall"], source: "Farming" }
+				]
+			  },
+			  {
+				id: "animal", name: "Animal Bundle", required: 5, isStandard: true,
+				items: [
+				  { id: "large_milk", name: "Large Milk", seasons: ["Any"], source: "Cow" },
+				  { id: "large_brown_egg", name: "Large Brown Egg", seasons: ["Any"], source: "Brown Chicken" },
+				  { id: "large_white_egg", name: "Large White Egg", seasons: ["Any"], source: "White Chicken" },
+				  { id: "large_goat_milk", name: "Large Goat Milk", seasons: ["Any"], source: "Goat" },
+				  { id: "wool", name: "Wool", seasons: ["Any"], source: "Sheep / Rabbit" },
+				  { id: "duck_egg", name: "Duck Egg", seasons: ["Any"], source: "Duck" }
+				]
+			  },
+			  {
+				id: "artisan", name: "Artisan Bundle", required: 6, isStandard: true,
+				items: [
+				  { id: "truffle_oil", name: "Truffle Oil", seasons: ["Any"], source: "Oil Maker" },
+				  { id: "cloth", name: "Cloth", seasons: ["Any"], source: "Loom" },
+				  { id: "goat_cheese", name: "Goat Cheese", seasons: ["Any"], source: "Cheese Press" },
+				  { id: "cheese", name: "Cheese", seasons: ["Any"], source: "Cheese Press" },
+				  { id: "honey", name: "Honey", seasons: ["Spring", "Summer", "Fall"], source: "Bee House" },
+				  { id: "jelly", name: "Jelly", seasons: ["Any"], source: "Preserves Jar" },
+				  { id: "apple", name: "Apple", seasons: ["Fall"], source: "Fruit Tree / Cave" },
+				  { id: "apricot", name: "Apricot", seasons: ["Spring"], source: "Fruit Tree" },
+				  { id: "orange", name: "Orange", seasons: ["Summer"], source: "Fruit Tree" },
+				  { id: "peach", name: "Peach", seasons: ["Summer"], source: "Fruit Tree" },
+				  { id: "pomegranate", name: "Pomegranate", seasons: ["Fall"], source: "Fruit Tree" },
+				  { id: "cherry", name: "Cherry", seasons: ["Spring"], source: "Fruit Tree" }
+				]
+			  },
+			  {
+				id: "rare_crops", name: "Rare Crops Bundle", required: 1, isRemixed: true,
+				items: [
+				  { id: "ancient_fruit", name: "Ancient Fruit", seasons: ["Spring", "Summer", "Fall"], source: "Farming" },
+				  { id: "sweet_gem_berry", name: "Sweet Gem Berry", seasons: ["Fall"], source: "Rare Seed" }
+				]
+			  },
+			  {
+				id: "fish_farmers", name: "Fish Farmer's Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "roe_15", name: "Roe (x15)", seasons: ["Any"], source: "Fish Pond" },
+				  { id: "aged_roe_15", name: "Aged Roe (x15)", seasons: ["Any"], source: "Preserves Jar" },
+				  { id: "squid_ink", name: "Squid Ink", seasons: ["Any"], source: "Fish Pond / Mines" }
+				]
+			  },
+			  {
+				id: "garden", name: "Garden Bundle", required: 4, isRemixed: true,
+				items: [
+				  { id: "tulip", name: "Tulip", seasons: ["Spring"], source: "Farming" },
+				  { id: "blue_jazz", name: "Blue Jazz", seasons: ["Spring"], source: "Farming" },
+				  { id: "summer_spangle", name: "Summer Spangle", seasons: ["Summer"], source: "Farming" },
+				  { id: "sunflower_g", name: "Sunflower", seasons: ["Summer", "Fall"], source: "Farming" },
+				  { id: "fairy_rose", name: "Fairy Rose", seasons: ["Fall"], source: "Farming" }
+				]
+			  },
+			  {
+				id: "brewers", name: "Brewer's Bundle", required: 4, isRemixed: true,
+				items: [
+				  { id: "mead", name: "Mead", seasons: ["Any"], source: "Keg" },
+				  { id: "pale_ale", name: "Pale Ale", seasons: ["Any"], source: "Keg" },
+				  { id: "wine_br", name: "Wine", seasons: ["Any"], source: "Keg" },
+				  { id: "juice", name: "Juice", seasons: ["Any"], source: "Keg" },
+				  { id: "green_tea", name: "Green Tea", seasons: ["Any"], source: "Keg" }
+				]
+			  }
+			]
+		  },
+		  {
+			id: "fish_tank",
+			name: "Fish Tank",
+			reward: "Glittering Boulder Removed",
+			bundles: [
+			  {
+				id: "river_fish", name: "River Fish Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "sunfish", name: "Sunfish", seasons: ["Spring", "Summer"], source: "River (Sunny)" },
+				  { id: "catfish", name: "Catfish", seasons: ["Spring", "Fall"], source: "River (Rain)" },
+				  { id: "shad", name: "Shad", seasons: ["Spring", "Summer", "Fall"], source: "River (Rain)" },
+				  { id: "tiger_trout", name: "Tiger Trout", seasons: ["Fall", "Winter"], source: "River" }
+				]
+			  },
+			  {
+				id: "lake_fish", name: "Lake Fish Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "largemouth_bass", name: "Largemouth Bass", seasons: ["Any"], source: "Mountain Lake" },
+				  { id: "carp", name: "Carp", seasons: ["Spring", "Summer", "Fall"], source: "Lake / Sewers" },
+				  { id: "bullhead", name: "Bullhead", seasons: ["Any"], source: "Mountain Lake" },
+				  { id: "sturgeon", name: "Sturgeon", seasons: ["Summer", "Winter"], source: "Mountain Lake" }
+				]
+			  },
+			  {
+				id: "ocean_fish", name: "Ocean Fish Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "sardine", name: "Sardine", seasons: ["Spring", "Fall", "Winter"], source: "Ocean" },
+				  { id: "tuna", name: "Tuna", seasons: ["Summer", "Winter"], source: "Ocean" },
+				  { id: "red_snapper", name: "Red Snapper", seasons: ["Summer", "Fall"], source: "Ocean (Rain)" },
+				  { id: "tilapia", name: "Tilapia", seasons: ["Summer", "Fall"], source: "Ocean" }
+				]
+			  },
+			  {
+				id: "night_fish", name: "Night Fishing Bundle", required: 3, isStandard: true,
+				items: [
+				  { id: "walleye", name: "Walleye", seasons: ["Fall"], source: "River (Rain, Night)" },
+				  { id: "bream", name: "Bream", seasons: ["Any"], source: "River (Night)" },
+				  { id: "eel", name: "Eel", seasons: ["Spring", "Fall"], source: "Ocean (Rain, Night)" }
+				]
+			  },
+			  {
+				id: "crab_pot", name: "Crab Pot Bundle", required: 5, isStandard: true,
+				items: [
+				  { id: "lobster", name: "Lobster", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "crayfish", name: "Crayfish", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "crab", name: "Crab", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "cockle", name: "Cockle", seasons: ["Any"], source: "Beach / Crab Pot" },
+				  { id: "mussel", name: "Mussel", seasons: ["Any"], source: "Beach / Crab Pot" },
+				  { id: "shrimp", name: "Shrimp", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "snail", name: "Snail", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "periwinkle", name: "Periwinkle", seasons: ["Any"], source: "Crab Pot" },
+				  { id: "oyster", name: "Oyster", seasons: ["Any"], source: "Beach / Crab Pot" },
+				  { id: "clam", name: "Clam", seasons: ["Any"], source: "Beach / Crab Pot" }
+				]
+			  },
+			  {
+				id: "specialty_fish", name: "Specialty Fish Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "pufferfish", name: "Pufferfish", seasons: ["Summer"], source: "Ocean (Sunny)" },
+				  { id: "ghostfish", name: "Ghostfish", seasons: ["Any"], source: "Mines" },
+				  { id: "sandfish", name: "Sandfish", seasons: ["Any"], source: "Desert" },
+				  { id: "woodskip", name: "Woodskip", seasons: ["Any"], source: "Secret Woods" }
+				]
+			  },
+			  {
+				id: "quality_fish", name: "Quality Fish Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "gold_largemouth", name: "Gold-Star Largemouth Bass", seasons: ["Any"], source: "Mountain Lake" },
+				  { id: "gold_shad", name: "Gold-Star Shad", seasons: ["Spring", "Summer", "Fall"], source: "River (Rain)" },
+				  { id: "gold_tuna", name: "Gold-Star Tuna", seasons: ["Summer", "Winter"], source: "Ocean" },
+				  { id: "gold_walleye", name: "Gold-Star Walleye", seasons: ["Fall"], source: "River (Rain, Night)" }
+				]
+			  },
+			  {
+				id: "master_fishers", name: "Master Fisher's Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "lava_eel", name: "Lava Eel", seasons: ["Any"], source: "Mines Lv. 100 / Volcano" },
+				  { id: "scorpion_carp", name: "Scorpion Carp", seasons: ["Any"], source: "Desert" },
+				  { id: "octopus", name: "Octopus", seasons: ["Summer"], source: "Ocean" },
+				  { id: "blobfish", name: "Blobfish", seasons: ["Winter"], source: "Night Market" }
+				]
+			  }
+			]
+		  },
+		  {
+			id: "boiler_room",
+			name: "Boiler Room",
+			reward: "Minecarts",
+			bundles: [
+			  {
+				id: "blacksmiths", name: "Blacksmith's Bundle", required: 3, isStandard: true,
+				items: [
+				  { id: "copper_bar", name: "Copper Bar", seasons: ["Any"], source: "Furnace" },
+				  { id: "iron_bar", name: "Iron Bar", seasons: ["Any"], source: "Furnace" },
+				  { id: "gold_bar", name: "Gold Bar", seasons: ["Any"], source: "Furnace" }
+				]
+			  },
+			  {
+				id: "geologists", name: "Geologist's Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "quartz", name: "Quartz", seasons: ["Any"], source: "Mines" },
+				  { id: "earth_crystal", name: "Earth Crystal", seasons: ["Any"], source: "Mines" },
+				  { id: "frozen_tear", name: "Frozen Tear", seasons: ["Any"], source: "Mines" },
+				  { id: "fire_quartz", name: "Fire Quartz", seasons: ["Any"], source: "Mines" }
+				]
+			  },
+			  {
+				id: "adventurers", name: "Adventurer's Bundle", required: 2, isStandard: true,
+				items: [
+				  { id: "slime_99", name: "Slime (x99)", seasons: ["Any"], source: "Combat" },
+				  { id: "bat_wing_10", name: "Bat Wing (x10)", seasons: ["Any"], source: "Mines" },
+				  { id: "solar_essence", name: "Solar Essence", seasons: ["Any"], source: "Combat / Krobus" },
+				  { id: "void_essence", name: "Void Essence", seasons: ["Any"], source: "Combat / Krobus" }
+				]
+			  },
+			  {
+				id: "treasure_hunters", name: "Treasure Hunter's Bundle", required: 5, isRemixed: true,
+				items: [
+				  { id: "amethyst", name: "Amethyst", seasons: ["Any"], source: "Mines" },
+				  { id: "topaz", name: "Topaz", seasons: ["Any"], source: "Mines" },
+				  { id: "ruby", name: "Ruby", seasons: ["Any"], source: "Mines" },
+				  { id: "aquamarine_th", name: "Aquamarine", seasons: ["Any"], source: "Mines" },
+				  { id: "emerald", name: "Emerald", seasons: ["Any"], source: "Mines" },
+				  { id: "diamond", name: "Diamond", seasons: ["Any"], source: "Mines" }
+				]
+			  },
+			  {
+				id: "engineers", name: "Engineer's Bundle", required: 3, isRemixed: true,
+				items: [
+				  { id: "iridium_ore_5", name: "Iridium Ore (x5)", seasons: ["Any"], source: "Skull Cavern / Quarry" },
+				  { id: "battery_pack", name: "Battery Pack", seasons: ["Any"], source: "Lightning Rod" },
+				  { id: "refined_quartz_5", name: "Refined Quartz (x5)", seasons: ["Any"], source: "Furnace / Recycling" }
+				]
+			  }
+			]
+		  },
+		  {
+			id: "bulletin_board",
+			name: "Bulletin Board",
+			reward: "Friendship Boost",
+			bundles: [
+			  {
+				id: "chefs", name: "Chef's Bundle", required: 6, isStandard: true,
+				items: [
+				  { id: "maple_syrup_chef", name: "Maple Syrup", seasons: ["Any"], source: "Tapper" },
+				  { id: "fiddlehead_fern", name: "Fiddlehead Fern", seasons: ["Summer"], source: "Secret Woods" },
+				  { id: "truffle", name: "Truffle", seasons: ["Spring", "Summer", "Fall"], source: "Pig" },
+				  { id: "poppy", name: "Poppy", seasons: ["Summer"], source: "Farming" },
+				  { id: "maki_roll", name: "Maki Roll", seasons: ["Any"], source: "Cooking" },
+				  { id: "fried_egg", name: "Fried Egg", seasons: ["Any"], source: "Cooking" }
+				]
+			  },
+			  {
+				id: "dye", name: "Dye Bundle", required: 6, isStandard: true,
+				items: [
+				  { id: "red_mushroom_dye", name: "Red Mushroom", seasons: ["Summer", "Fall"], source: "Mines / Secret Woods" },
+				  { id: "sea_urchin", name: "Sea Urchin", seasons: ["Any"], source: "Beach" },
+				  { id: "sunflower", name: "Sunflower", seasons: ["Summer", "Fall"], source: "Farming" },
+				  { id: "duck_feather", name: "Duck Feather", seasons: ["Any"], source: "Duck" },
+				  { id: "aquamarine", name: "Aquamarine", seasons: ["Any"], source: "Mines / Fishing" },
+				  { id: "red_cabbage", name: "Red Cabbage", seasons: ["Summer"], source: "Farming / Cart" }
+				]
+			  },
+			  {
+				id: "field_research", name: "Field Research Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "purple_mushroom_fr", name: "Purple Mushroom", seasons: ["Any"], source: "Mines" },
+				  { id: "nautilus_shell", name: "Nautilus Shell", seasons: ["Winter"], source: "Beach" },
+				  { id: "chub", name: "Chub", seasons: ["Any"], source: "Mountain Lake / River" },
+				  { id: "frozen_geode", name: "Frozen Geode", seasons: ["Any"], source: "Mines" }
+				]
+			  },
+			  {
+				id: "fodder", name: "Fodder Bundle", required: 3, isStandard: true,
+				items: [
+				  { id: "wheat_10", name: "Wheat (x10)", seasons: ["Summer", "Fall"], source: "Farming" },
+				  { id: "hay_10", name: "Hay (x10)", seasons: ["Any"], source: "Silo / Marnie" },
+				  { id: "apple_3", name: "Apple (x3)", seasons: ["Fall"], source: "Fruit Tree / Cave" }
+				]
+			  },
+			  {
+				id: "enchanters", name: "Enchanter's Bundle", required: 4, isStandard: true,
+				items: [
+				  { id: "oak_resin_ench", name: "Oak Resin", seasons: ["Any"], source: "Tapper" },
+				  { id: "wine", name: "Wine", seasons: ["Any"], source: "Keg" },
+				  { id: "rabbits_foot", name: "Rabbit's Foot", seasons: ["Any"], source: "Rabbit" },
+				  { id: "pomegranate_ench", name: "Pomegranate", seasons: ["Fall"], source: "Fruit Tree / Cave" }
+				]
+			  },
+			  {
+				id: "childrens", name: "Children's Bundle", required: 3, isRemixed: true,
+				items: [
+				  { id: "salmonberry_10", name: "Salmonberry (x10)", seasons: ["Spring"], source: "Foraging" },
+				  { id: "cookie", name: "Cookie", seasons: ["Any"], source: "Cooking" },
+				  { id: "ancient_doll", name: "Ancient Doll", seasons: ["Any"], source: "Artifact Spot" },
+				  { id: "ice_cream", name: "Ice Cream", seasons: ["Summer"], source: "Cooking / Stand" }
+				]
+			  },
+			  {
+				id: "foragers", name: "Forager's Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "salmonberry_50", name: "Salmonberry (x50)", seasons: ["Spring"], source: "Foraging" },
+				  { id: "blackberry_50", name: "Blackberry (x50)", seasons: ["Fall"], source: "Foraging" },
+				  { id: "wild_plum_15", name: "Wild Plum (x15)", seasons: ["Fall"], source: "Foraging" }
+				]
+			  },
+			  {
+				id: "home_cooks", name: "Home Cook's Bundle", required: 3, isRemixed: true,
+				items: [
+				  { id: "egg_10", name: "Egg (x10)", seasons: ["Any"], source: "Chicken" },
+				  { id: "milk_10", name: "Milk (x10)", seasons: ["Any"], source: "Cow" },
+				  { id: "wheat_flour_100", name: "Wheat Flour (x100)", seasons: ["Any"], source: "Mill / Pierre" }
+				]
+			  },
+			  {
+				id: "helpers", name: "Helper's Bundle", required: 2, isRemixed: true,
+				items: [
+				  { id: "prize_ticket", name: "Prize Ticket", seasons: ["Any"], source: "Help Wanted Quests" },
+				  { id: "mystery_box_5", name: "Mystery Box (x5)", seasons: ["Any"], source: "Mining / Foraging" }
+				]
+			  }
+			]
+		  },
+		  {
+			id: "vault",
+			name: "Vault",
+			reward: "Bus to Calico Desert",
+			bundles: [
+			  { id: "v_2500", name: "2,500g Bundle", required: 1, isStandard: true, items: [{ id: "g_2500", name: "2,500g", seasons: ["Any"], source: "Gold" }] },
+			  { id: "v_5000", name: "5,000g Bundle", required: 1, isStandard: true, items: [{ id: "g_5000", name: "5,000g", seasons: ["Any"], source: "Gold" }] },
+			  { id: "v_10000", name: "10,000g Bundle", required: 1, isStandard: true, items: [{ id: "g_10000", name: "10,000g", seasons: ["Any"], source: "Gold" }] },
+			  { id: "v_25000", name: "25,000g Bundle", required: 1, isStandard: true, items: [{ id: "g_25000", name: "25,000g", seasons: ["Any"], source: "Gold" }] }
+			]
+		  }
+		];
+
+		async function ensureParentFolder(path) {
+		  const parts = path.split("/");
+		  parts.pop();
+		  if (!parts.length) return;
+		  let cur = "";
+		  for (const p of parts) {
+			cur = cur ? `${cur}/${p}` : p;
+			if (!(await app.vault.adapter.exists(cur))) {
+			  await app.vault.adapter.mkdir(cur);
+			}
+		  }
+		}
+
+		async function loadState() {
+		  try {
+			if (await app.vault.adapter.exists(STATE_PATH)) {
+			  const raw = await app.vault.adapter.read(STATE_PATH);
+			  const parsed = JSON.parse(raw);
+			  return {
+				checked: parsed.checked || {},
+				expandedOverrides: parsed.expandedOverrides || {},
+				bundleMode: parsed.bundleMode || "standard",
+				selectedRemixed: Array.isArray(parsed.selectedRemixed)
+				  ? parsed.selectedRemixed
+				  : ["v_2500", "v_5000", "v_10000", "v_25000"]
+			  };
+			}
+		  } catch (e) {
+			console.warn("Failed to read CC state, starting fresh:", e);
+		  }
+		  return {
+			checked: {},
+			expandedOverrides: {},
+			bundleMode: "standard",
+			selectedRemixed: ["v_2500", "v_5000", "v_10000", "v_25000"]
+		  };
+		}
+
+		async function saveState(state) {
+		  await ensureParentFolder(STATE_PATH);
+		  await app.vault.adapter.write(STATE_PATH, JSON.stringify(state, null, 2));
+		}
+
+		const state = await loadState();
+		let activeSeason = "All";
+		let hideCompletedBundles = false;
+		let isPickingRemixed = false;
+		let draftRemixed = new Set(state.selectedRemixed);
+
+		const root = dv.el("div", "", { cls: "sdv-cc-root" });
+		root.innerHTML = `
+		<style>
+		  .sdv-cc-root {
+			--cc-surface: #181a1f;
+			--cc-card: #1f232b;
+			--cc-card-alt: #262b35;
+			--cc-border: #343b49;
+			--cc-text: #eef2f7;
+			--cc-muted: #a3b0c2;
+			--cc-track: #2e3542;
+			--cc-accent: var(--interactive-accent);
+			font-family: var(--font-interface);
+			display: flex;
+			flex-direction: column;
+			gap: 14px;
+			background: var(--cc-surface);
+			color: var(--cc-text);
+			padding: 12px;
+			border-radius: 12px;
+		  }
+		  .sdv-card {
+			border: 1px solid var(--cc-border);
+			border-radius: 10px;
+			padding: 12px 14px;
+			background: var(--cc-card);
+		  }
+		  .sdv-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+		  }
+		  .sdv-bar-wrap {
+			width: 100%;
+			height: 10px;
+			border-radius: 999px;
+			background: var(--cc-track);
+			overflow: hidden;
+			margin-top: 6px;
+		  }
+		  .sdv-bar-fill {
+			height: 100%;
+			background: var(--cc-accent);
+			transition: width 160ms ease;
+		  }
+		  .sdv-filters {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+			align-items: center;
+		  }
+		  .sdv-btn {
+			border: 1px solid var(--cc-border);
+			background: var(--cc-card);
+			color: var(--cc-text);
+			border-radius: 6px;
+			padding: 4px 10px;
+			cursor: pointer;
+			font-size: 12px;
+		  }
+		  .sdv-btn.active {
+			background: var(--interactive-accent);
+			color: var(--text-on-accent);
+			border-color: var(--interactive-accent);
+		  }
+		  .sdv-btn.danger {
+			border-color: #f43f5e;
+			color: #ffffff;
+			background: #be123c;
+		  }
+		  .sdv-btn.danger:hover {
+			background: #e11d48;
+		  }
+		  .sdv-btn.confirm {
+			border-color: #4ade80;
+			color: #ffffff;
+			background: #15803d;
+			font-weight: 600;
+			padding: 6px 16px;
+		  }
+		  .sdv-btn.confirm:hover {
+			background: #16a34a;
+		  }
+		  .sdv-room {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		  }
+		  .sdv-room-title {
+			font-size: 16px;
+			font-weight: 700;
+			margin: 0;
+			color: var(--cc-accent);
+		  }
+		  .sdv-bundle {
+			border: 1px solid var(--cc-border);
+			border-radius: 8px;
+			background: var(--cc-card);
+			overflow: hidden;
+		  }
+		  .sdv-bundle-hdr {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 8px 12px;
+			cursor: pointer;
+			user-select: none;
+			background: var(--cc-card-alt);
+		  }
+		  .sdv-badge {
+			font-size: 11px;
+			padding: 2px 7px;
+			border-radius: 999px;
+			background: var(--cc-track);
+			color: var(--cc-muted);
+			font-weight: 600;
+		  }
+		  .sdv-badge.done {
+			background: var(--cc-accent);
+			color: #111827;
+		  }
+		  .sdv-badge.remixed {
+			background: #6b21a8;
+			color: #ffffff;
+		  }
+		  .sdv-badge.standard {
+			background: #334155;
+			color: #f8fafc;
+		  }
+		  .sdv-items {
+			padding: 8px 12px 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+		  }
+		  .sdv-item {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			font-size: 13px;
+		  }
+		  .sdv-item label {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			cursor: pointer;
+			flex: 1;
+		  }
+		  .sdv-item input[type="checkbox"]:checked + span {
+			text-decoration: line-through;
+			color: var(--cc-muted);
+			opacity: 0.7;
+		  }
+		  .sdv-item-right {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+		  }
+		  .sdv-pill {
+			font-size: 10px;
+			font-weight: 600;
+			padding: 1px 6px;
+			border-radius: 999px;
+			border: 1px solid transparent;
+			white-space: nowrap;
+		  }
+		  .sdv-meta {
+			font-size: 11px;
+			color: var(--cc-muted);
+			white-space: nowrap;
+		  }
+		  .sdv-picker-footer {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding-top: 4px;
+		  }
+		</style>
+		<div class="sdv-card" data-role="top"></div>
+		<div class="sdv-card" data-role="controls"></div>
+		<div class="sdv-room" data-role="rooms"></div>
+		`;
+
+		function getActiveRooms() {
+		  const selectedSet = new Set(state.selectedRemixed);
+		  return ROOMS.map(room => ({
+			...room,
+			bundles: room.bundles.filter(b =>
+			  state.bundleMode === "remixed" ? selectedSet.has(b.id) : !!b.isStandard
+			)
+		  })).filter(room => room.bundles.length > 0);
+		}
+
+		function bundleProgress(bundle) {
+		  const checkedCount = bundle.items.filter(it => !!state.checked[`${bundle.id}:${it.id}`]).length;
+		  const effective = Math.min(checkedCount, bundle.required);
+		  const complete = checkedCount >= bundle.required;
+		  return { checkedCount, effective, complete };
+		}
+
+		function totalProgress() {
+		  let reqSum = 0;
+		  let effSum = 0;
+		  let doneBundles = 0;
+		  let totalBundles = 0;
+		  for (const room of getActiveRooms()) {
+			for (const b of room.bundles) {
+			  totalBundles++;
+			  reqSum += b.required;
+			  const p = bundleProgress(b);
+			  effSum += p.effective;
+			  if (p.complete) doneBundles++;
+			}
+		  }
+		  return { reqSum, effSum, doneBundles, totalBundles, pct: reqSum ? Math.round((effSum / reqSum) * 100) : 0 };
+		}
+
+		function itemMatchesSeason(item) {
+		  if (activeSeason === "All") return true;
+		  if (activeSeason === "Any") return item.seasons.includes("Any");
+		  return item.seasons.includes(activeSeason);
+		}
+
+		function renderTop() {
+		  const t = totalProgress();
+		  const top = root.querySelector('[data-role="top"]');
+		  top.style.setProperty("--cc-accent", "var(--interactive-accent)");
+		  const modeLabel = state.bundleMode === "remixed" ? "Remixed" : "Standard";
+		  top.innerHTML = `
+			<div class="sdv-row">
+			  <div><strong>Total Community Center Progress (${modeLabel})</strong> — ${t.doneBundles}/${t.totalBundles} bundles complete</div>
+			  <div><strong>${t.effSum} / ${t.reqSum}</strong> (${t.pct}%)</div>
+			</div>
+			<div class="sdv-bar-wrap"><div class="sdv-bar-fill" style="width:${t.pct}%"></div></div>
+		  `;
+		}
+
+		function renderControls() {
+		  const ctrl = root.querySelector('[data-role="controls"]');
+		  ctrl.style.setProperty("--cc-accent", "var(--interactive-accent)");
+
+		  const seasonButtons = ["All", ...SEASONS].map(s =>
+			`<button class="sdv-btn ${activeSeason === s ? "active" : ""}" data-season="${s}">${s === "Any" ? "Any / Year-Round" : s}</button>`
+		  ).join("");
+
+		  ctrl.innerHTML = `
+			<div class="sdv-row">
+			  <div class="sdv-filters">
+				<button class="sdv-btn ${state.bundleMode === "standard" && !isPickingRemixed ? "active" : ""}" data-role="mode-standard">Standard Bundles</button>
+				<button class="sdv-btn ${state.bundleMode === "remixed" || isPickingRemixed ? "active" : ""}" data-role="mode-remixed">Remixed Bundles</button>
+			  </div>
+			  <div class="sdv-filters">
+				<button class="sdv-btn ${hideCompletedBundles ? "active" : ""}" data-role="toggle-done">
+				  ${hideCompletedBundles ? "Showing Incomplete Only" : "Hide Completed Bundles"}
+				</button>
+				<button class="sdv-btn danger" data-role="reset-progress">Reset Progress</button>
+			  </div>
+			</div>
+			<div class="sdv-row" style="margin-top:8px;">
+			  <div class="sdv-filters">${seasonButtons}</div>
+			</div>
+		  `;
+
+		  ctrl.querySelector('[data-role="mode-standard"]').addEventListener("click", async () => {
+			state.bundleMode = "standard";
+			isPickingRemixed = false;
+			await saveState(state);
+			renderAll();
+		  });
+
+		  ctrl.querySelector('[data-role="mode-remixed"]').addEventListener("click", () => {
+			draftRemixed = new Set(state.selectedRemixed);
+			isPickingRemixed = true;
+			renderAll();
+		  });
+
+		  ctrl.querySelectorAll("[data-season]").forEach(btn => {
+			btn.addEventListener("click", () => {
+			  activeSeason = btn.dataset.season;
+			  renderAll();
+			});
+		  });
+
+		  ctrl.querySelector('[data-role="toggle-done"]').addEventListener("click", () => {
+			hideCompletedBundles = !hideCompletedBundles;
+			renderAll();
+		  });
+
+		  ctrl.querySelector('[data-role="reset-progress"]').addEventListener("click", async () => {
+			const confirmed = window.confirm("Reset all Community Center progress? This clears every checked item and saves immediately.");
+			if (!confirmed) return;
+
+			state.checked = {};
+			state.expandedOverrides = {};
+			activeSeason = "All";
+			hideCompletedBundles = false;
+			await saveState(state);
+			renderAll();
+		  });
+		}
+
+		function renderRemixedPicker(roomsEl) {
+		  const intro = document.createElement("div");
+		  intro.className = "sdv-card";
+		  intro.innerHTML = `
+			<div class="sdv-row">
+			  <div>
+				<strong>Select Your Remixed Community Center Bundles</strong>
+				<div class="sdv-meta" style="margin-top:2px;">Check every bundle that appears in your save, then click Confirm at the bottom.</div>
+			  </div>
+			  <span class="sdv-badge remixed" data-role="draft-count">${draftRemixed.size} selected</span>
+			</div>
+		  `;
+		  roomsEl.appendChild(intro);
+
+		  for (const room of ROOMS) {
+			const pal = ROOM_COLORS[room.id] || {
+			  accent: "var(--interactive-accent)",
+			  bg: "#1f232b",
+			  border: "#343b49"
+			};
+
+			const roomWrap = document.createElement("div");
+			roomWrap.className = "sdv-card sdv-room";
+			roomWrap.style.background = pal.bg;
+			roomWrap.style.borderColor = pal.border;
+			roomWrap.style.setProperty("--cc-accent", pal.accent);
+
+			const roomTitle = document.createElement("div");
+			roomTitle.className = "sdv-row";
+			roomTitle.innerHTML = `<div class="sdv-room-title">${room.name}</div><div class="sdv-meta">Select bundles in this room</div>`;
+			roomWrap.appendChild(roomTitle);
+
+			const listCard = document.createElement("div");
+			listCard.className = "sdv-bundle";
+			const list = document.createElement("div");
+			list.className = "sdv-items";
+
+			for (const bundle of room.bundles) {
+			  const checked = draftRemixed.has(bundle.id);
+			  const row = document.createElement("div");
+			  row.className = "sdv-item";
+			  const tagClass = bundle.isRemixed ? "remixed" : "standard";
+			  const tagLabel = bundle.isRemixed ? "Remixed" : "Standard";
+			  row.innerHTML = `
+				<label>
+				  <input type="checkbox" ${checked ? "checked" : ""} />
+				  <span>${bundle.name}</span>
+				</label>
+				<div class="sdv-item-right">
+				  <span class="sdv-badge ${tagClass}">${tagLabel}</span>
+				  <span class="sdv-meta">${bundle.required} req</span>
+				</div>
+			  `;
+
+			  const cb = row.querySelector("input");
+			  cb.addEventListener("change", () => {
+				if (cb.checked) draftRemixed.add(bundle.id);
+				else draftRemixed.delete(bundle.id);
+				const countEl = intro.querySelector('[data-role="draft-count"]');
+				if (countEl) countEl.textContent = `${draftRemixed.size} selected`;
+			  });
+
+			  list.appendChild(row);
+			}
+
+			listCard.appendChild(list);
+			roomWrap.appendChild(listCard);
+			roomsEl.appendChild(roomWrap);
+		  }
+
+		  const footer = document.createElement("div");
+		  footer.className = "sdv-card sdv-picker-footer";
+		  footer.innerHTML = `
+			<span class="sdv-meta">These bundles will be displayed in your checklist.</span>
+			<div class="sdv-filters">
+			  <button class="sdv-btn" data-role="picker-cancel">Cancel</button>
+			  <button class="sdv-btn confirm" data-role="picker-confirm">Confirm Selected Bundles</button>
+			</div>
+		  `;
+
+		  footer.querySelector('[data-role="picker-cancel"]').addEventListener("click", () => {
+			isPickingRemixed = false;
+			renderAll();
+		  });
+
+		  footer.querySelector('[data-role="picker-confirm"]').addEventListener("click", async () => {
+			state.selectedRemixed = Array.from(draftRemixed);
+			state.bundleMode = "remixed";
+			isPickingRemixed = false;
+			await saveState(state);
+			renderAll();
+		  });
+
+		  roomsEl.appendChild(footer);
+		}
+
+		function renderRooms() {
+		  const roomsEl = root.querySelector('[data-role="rooms"]');
+		  roomsEl.innerHTML = "";
+
+		  if (isPickingRemixed) {
+			renderRemixedPicker(roomsEl);
+			return;
+		  }
+
+		  const activeRooms = getActiveRooms();
+		  if (activeRooms.length === 0) {
+			const empty = document.createElement("div");
+			empty.className = "sdv-card";
+			empty.innerHTML = `No bundles selected for Remixed mode. Click <strong>Remixed Bundles</strong> above to choose your bundles.`;
+			roomsEl.appendChild(empty);
+			return;
+		  }
+
+		  for (const room of activeRooms) {
+			const pal = ROOM_COLORS[room.id] || {
+			  accent: "var(--interactive-accent)",
+			  bg: "#1f232b",
+			  border: "#343b49"
+			};
+
+			const roomWrap = document.createElement("div");
+			roomWrap.className = "sdv-card sdv-room";
+			roomWrap.style.background = pal.bg;
+			roomWrap.style.borderColor = pal.border;
+			roomWrap.style.setProperty("--cc-accent", pal.accent);
+
+			const roomTitle = document.createElement("div");
+			roomTitle.className = "sdv-row";
+			roomTitle.innerHTML = `<div class="sdv-room-title">${room.name}</div><div class="sdv-meta">Reward: ${room.reward}</div>`;
+			roomWrap.appendChild(roomTitle);
+
+			let visibleBundles = 0;
+
+			for (const bundle of room.bundles) {
+			  const p = bundleProgress(bundle);
+			  if (hideCompletedBundles && p.complete) continue;
+
+			  const visibleItems = bundle.items.filter(itemMatchesSeason);
+			  if (activeSeason !== "All" && visibleItems.length === 0) continue;
+
+			  visibleBundles++;
+			  const override = state.expandedOverrides[bundle.id];
+			  const isOpen = override !== undefined ? override : !p.complete;
+			  const pct = Math.min(100, Math.round((p.effective / bundle.required) * 100));
+
+			  const card = document.createElement("div");
+			  card.className = `sdv-bundle ${p.complete ? "done" : ""}`;
+
+			  const hdr = document.createElement("div");
+			  hdr.className = "sdv-bundle-hdr";
+			  hdr.innerHTML = `
+				<div style="flex:1;min-width:200px;">
+				  <div class="sdv-row">
+					<strong>${bundle.name}</strong>
+					<span class="sdv-badge ${p.complete ? "done" : ""}">${p.complete ? "Complete" : `${p.effective} / ${bundle.required}`}</span>
+				  </div>
+				  <div class="sdv-bar-wrap"><div class="sdv-bar-fill" style="width:${pct}%"></div></div>
+				</div>
+				<span class="sdv-meta">${isOpen ? "▾" : "▸"}</span>
+			  `;
+
+			  hdr.addEventListener("click", async () => {
+				const nextOpen = !isOpen;
+				state.expandedOverrides[bundle.id] = nextOpen;
+				await saveState(state);
+				renderAll();
+			  });
+
+			  card.appendChild(hdr);
+
+			  if (isOpen) {
+				const list = document.createElement("div");
+				list.className = "sdv-items";
+
+				for (const item of visibleItems) {
+				  const key = `${bundle.id}:${item.id}`;
+				  const checked = !!state.checked[key];
+				  const row = document.createElement("div");
+				  row.className = "sdv-item";
+
+				  const pills = item.seasons.map(s => {
+					const sc = SEASON_COLORS[s] || SEASON_COLORS.Any;
+					return `<span class="sdv-pill" style="background:${sc.bg};color:${sc.fg};border-color:${sc.bd};">${s}</span>`;
+				  }).join("");
+
+				  row.innerHTML = `
+					<label>
+					  <input type="checkbox" ${checked ? "checked" : ""} />
+					  <span>${item.name}</span>
+					</label>
+					<div class="sdv-item-right">
+					  ${pills}
+					  <span class="sdv-meta">${item.source}</span>
+					</div>
+				  `;
+
+				  const cb = row.querySelector("input");
+				  cb.addEventListener("change", async () => {
+					const wasComplete = bundleProgress(bundle).complete;
+					if (cb.checked) state.checked[key] = true;
+					else delete state.checked[key];
+
+					const nowComplete = bundleProgress(bundle).complete;
+					if (!wasComplete && nowComplete) {
+					  delete state.expandedOverrides[bundle.id];
+					} else if (wasComplete && !nowComplete) {
+					  state.expandedOverrides[bundle.id] = true;
+					}
+					await saveState(state);
+					renderAll();
+				  });
+
+				  list.appendChild(row);
+				}
+
+				card.appendChild(list);
+			  }
+
+			  roomWrap.appendChild(card);
+			}
+
+			if (visibleBundles > 0) {
+			  roomsEl.appendChild(roomWrap);
+			}
+		  }
+		}
+
+		function renderAll() {
+		  renderTop();
+		  renderControls();
+		  renderRooms();
+		}
+
+		renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 title: Stardew Valley Community Center
 ---
 
-[Open checklist full screen](static/checklist.html)
+<a href="static/checklist.html" target="_blank" rel="noopener" data-router-ignore>Open checklist full screen</a>
 
 <iframe
   src="static/checklist.html"
